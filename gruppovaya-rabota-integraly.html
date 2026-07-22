@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Практикум: площади плоских фигур</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:      #ece3cd;
+    --paper-dark: #e0d5b8;
+    --ink:        #23293b;
+    --ink-soft:   #4a5066;
+    --forest:     #3b5f45;
+    --forest-dk:  #2a4433;
+    --brass:      #b5842a;
+    --brass-lt:   #d9ab54;
+    --brick:      #8a3a2e;
+    --line:       rgba(35,41,59,0.16);
+    --shadow:     rgba(35,41,59,0.25);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background-color:var(--paper);
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(181,132,42,0.08), transparent 40%),
+      radial-gradient(ellipse at 85% 80%, rgba(59,95,69,0.08), transparent 45%);
+    color:var(--ink);
+    font-family:'Source Serif 4', serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* faint contour-line texture */
+  .contours{
+    position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0.35;
+  }
+
+  .wrap{
+    position:relative; z-index:1;
+    max-width:1180px; margin:0 auto; padding:28px 32px 64px;
+  }
+
+  /* ===== HEADER ===== */
+  header{
+    display:flex; align-items:center; gap:22px;
+    padding-bottom:18px; margin-bottom:22px;
+    border-bottom:3px double var(--ink);
+  }
+  .compass{ flex:0 0 auto; width:64px; height:64px; }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    letter-spacing:.14em; text-transform:uppercase;
+    font-size:12px; color:var(--brass); font-weight:700;
+  }
+  h1{
+    font-family:'Special Elite', monospace;
+    font-size:38px; margin:2px 0 4px; color:var(--ink);
+    letter-spacing:.01em;
+  }
+  .subtitle{ color:var(--ink-soft); font-size:15.5px; font-style:italic; }
+
+  .meta-strip{
+    display:flex; gap:10px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end;
+  }
+  .meta-chip{
+    font-family:'JetBrains Mono',monospace; font-size:12px;
+    border:1px solid var(--ink); padding:5px 10px;
+    background:var(--paper-dark);
+    white-space:nowrap;
+  }
+
+  /* ===== TIMER ===== */
+  .timer-card{
+    display:flex; align-items:center; gap:24px;
+    background:var(--ink); color:var(--paper);
+    border-radius:4px; padding:18px 26px; margin-bottom:26px;
+    box-shadow:0 6px 0 var(--shadow);
+  }
+  .timer-label{
+    font-family:'JetBrains Mono',monospace; font-size:12px;
+    text-transform:uppercase; letter-spacing:.14em; color:var(--brass-lt);
+  }
+  .timer-display{
+    font-family:'JetBrains Mono',monospace; font-weight:700;
+    font-size:52px; letter-spacing:.03em; font-variant-numeric:tabular-nums;
+    min-width:150px;
+  }
+  .timer-stage{ font-size:14px; color:#cfc7ab; max-width:340px; }
+  .timer-controls{ display:flex; gap:8px; margin-left:auto; }
+  .timer-controls button{
+    font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.05em;
+    background:transparent; color:var(--paper); border:1px solid var(--brass-lt);
+    padding:9px 14px; border-radius:3px; cursor:pointer; text-transform:uppercase;
+    transition:background .15s, color .15s;
+  }
+  .timer-controls button:hover{ background:var(--brass-lt); color:var(--ink); }
+  .timer-controls button.primary{ background:var(--brass-lt); color:var(--ink); }
+  .timer-bar-track{ position:relative; height:4px; background:#3d4359; margin-top:10px; border-radius:2px; overflow:hidden;}
+  .timer-bar-fill{ position:absolute; inset:0; width:100%; background:var(--brass-lt); transform-origin:left; transition:width 1s linear;}
+
+  /* ===== SECTION LABELS ===== */
+  .section-head{
+    display:flex; align-items:baseline; gap:12px; margin:38px 0 16px;
+  }
+  .section-num{
+    font-family:'Special Elite',monospace; font-size:13px; color:var(--brass);
+    border:1px solid var(--brass); padding:3px 9px; border-radius:2px;
+  }
+  .section-head h2{
+    font-family:'Special Elite',monospace; font-size:22px; margin:0; color:var(--ink);
+  }
+  .section-head .line{ flex:1; height:1px; background:var(--line); }
+
+  /* ===== STAGE TABLE ===== */
+  .stages{ display:grid; grid-template-columns:1fr; gap:0; border:1px solid var(--ink); }
+  .stage-row{
+    display:grid; grid-template-columns:110px 200px 1fr;
+    border-bottom:1px solid var(--line);
+    background:var(--paper);
+  }
+  .stage-row:last-child{ border-bottom:none; }
+  .stage-row:nth-child(even){ background:var(--paper-dark); }
+  .stage-row > div{ padding:13px 16px; }
+  .stage-time{ font-family:'JetBrains Mono',monospace; font-weight:700; color:var(--forest-dk); border-right:1px solid var(--line);}
+  .stage-title{ font-weight:600; border-right:1px solid var(--line);}
+  .stage-desc{ color:var(--ink-soft); font-size:14.5px;}
+
+  /* ===== ROLES ===== */
+  .roles{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+  .role-card{
+    background:var(--paper); border:1px solid var(--ink); border-radius:3px;
+    padding:16px 16px 18px; position:relative;
+  }
+  .role-card::before{
+    content:attr(data-mark);
+    position:absolute; top:-11px; left:14px;
+    background:var(--forest); color:var(--paper);
+    font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.06em;
+    padding:3px 9px; border-radius:2px; text-transform:uppercase;
+  }
+  .role-card h3{ font-family:'Special Elite',monospace; font-size:16px; margin:10px 0 8px; color:var(--ink);}
+  .role-card p{ font-size:13.5px; color:var(--ink-soft); margin:0;}
+
+  /* ===== TEAM TABS ===== */
+  .tabs{ display:flex; gap:8px; margin-bottom:0; flex-wrap:wrap;}
+  .tab-btn{
+    font-family:'Special Elite',monospace; font-size:16px;
+    background:var(--paper-dark); border:1px solid var(--ink); border-bottom:none;
+    padding:11px 26px 9px; cursor:pointer; color:var(--ink-soft);
+    border-radius:4px 4px 0 0; position:relative; top:1px;
+  }
+  .tab-btn.active{ background:var(--ink); color:var(--paper); }
+  .tab-btn .tag{ display:block; font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:.1em; opacity:.7; margin-top:2px;}
+
+  .team-panel{
+    border:1px solid var(--ink); background:var(--paper); padding:26px 30px 30px;
+    display:none;
+  }
+  .team-panel.active{ display:block; }
+
+  .task{
+    display:grid; grid-template-columns:64px 1fr; gap:18px; padding:16px 0;
+    border-bottom:1px dashed var(--line);
+  }
+  .task:last-child{ border-bottom:none; }
+  .task-badge{
+    font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700;
+    color:var(--paper); background:var(--forest); border-radius:3px;
+    height:34px; display:flex; align-items:center; justify-content:center;
+    align-self:start;
+  }
+  .task.trap .task-badge{ background:var(--brick); }
+  .task-title{
+    font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase;
+    letter-spacing:.1em; color:var(--brass); margin-bottom:5px;
+  }
+  .task.trap .task-title{ color:var(--brick); }
+  .task-body{ font-size:16px; }
+  .task-body .fn{ font-family:'JetBrains Mono',monospace; }
+
+  .trap-note{
+    margin-top:6px; font-size:12.5px; color:var(--brick); font-style:italic;
+  }
+
+  /* ===== SCORING ===== */
+  .scoring{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:16px;
+  }
+  .score-card{
+    border:1px solid var(--ink); background:var(--paper-dark);
+    padding:16px 18px; border-radius:3px;
+  }
+  .score-num{
+    font-family:'Special Elite',monospace; font-size:26px; color:var(--forest-dk);
+  }
+  .score-card p{ margin:6px 0 0; font-size:13.5px; color:var(--ink-soft);}
+
+  footer{
+    margin-top:50px; padding-top:16px; border-top:1px solid var(--line);
+    font-size:12px; color:var(--ink-soft); text-align:center;
+    font-family:'JetBrains Mono',monospace;
+  }
+
+  @media (max-width:900px){
+    .roles{ grid-template-columns:repeat(2,1fr); }
+    .stage-row{ grid-template-columns:1fr; }
+    .stage-time,.stage-title{ border-right:none; border-bottom:1px solid var(--line); }
+    .scoring{ grid-template-columns:1fr; }
+    .timer-card{ flex-wrap:wrap; }
+    .timer-controls{ margin-left:0; }
+  }
+
+  @media print{
+    .timer-card, .tabs, .contours{ display:none !important; }
+    .team-panel{ display:block !important; page-break-before:always; }
+  }
+</style>
+</head>
+<body>
+
+<svg class="contours" preserveAspectRatio="none" viewBox="0 0 1200 1600" xmlns="http://www.w3.org/2000/svg">
+  <g fill="none" stroke="#3b5f45" stroke-width="1">
+    <path d="M -50 200 C 200 120, 400 280, 650 180 S 1100 100, 1300 220" opacity="0.25"/>
+    <path d="M -50 260 C 220 190, 420 340, 660 250 S 1100 170, 1300 290" opacity="0.2"/>
+    <path d="M -50 320 C 240 260, 440 400, 670 320 S 1100 240, 1300 360" opacity="0.15"/>
+  </g>
+  <g fill="none" stroke="#b5842a" stroke-width="1">
+    <path d="M -50 1200 C 250 1120, 480 1300, 720 1180 S 1150 1080, 1300 1220" opacity="0.2"/>
+    <path d="M -50 1260 C 270 1190, 500 1360, 740 1250 S 1150 1150, 1300 1290" opacity="0.15"/>
+  </g>
+</svg>
+
+<div class="wrap">
+
+  <header>
+    <svg class="compass" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="46" fill="none" stroke="#23293b" stroke-width="2"/>
+      <circle cx="50" cy="50" r="38" fill="none" stroke="#b5842a" stroke-width="1"/>
+      <path d="M50 10 L58 50 L50 90 L42 50 Z" fill="#23293b"/>
+      <path d="M10 50 L50 42 L90 50 L50 58 Z" fill="#8a3a2e" opacity="0.7"/>
+      <circle cx="50" cy="50" r="4" fill="#ece3cd" stroke="#23293b" stroke-width="1.5"/>
+    </svg>
+    <div>
+      <div class="eyebrow">Экспедиционный журнал · Мат. анализ</div>
+      <h1>Практикум: площади плоских фигур</h1>
+      <div class="subtitle">Определённый интеграл и площади фигур, ограниченных кривыми</div>
+    </div>
+    <div class="meta-strip">
+      <span class="meta-chip">5 групп · 4 участника</span>
+      <span class="meta-chip">40 минут</span>
+      <span class="meta-chip">Отчёт — письменно</span>
+    </div>
+  </header>
+
+  <!-- TIMER -->
+  <div class="timer-card">
+    <div>
+      <div class="timer-label">Время экспедиции</div>
+      <div class="timer-display" id="timerDisplay">40:00</div>
+    </div>
+    <div class="timer-stage" id="timerStage">Этап 1 · Организация — деление на группы, роли, выдача карточек</div>
+    <div class="timer-controls">
+      <button id="btnStart" class="primary">Старт</button>
+      <button id="btnPause">Пауза</button>
+      <button id="btnReset">Сброс</button>
+    </div>
+    <div class="timer-bar-track" style="position:absolute;left:0;right:0;bottom:0;"></div>
+  </div>
+  <div class="timer-bar-track">
+    <div class="timer-bar-fill" id="timerBar"></div>
+  </div>
+
+  <!-- STAGES -->
+  <div class="section-head">
+    <span class="section-num">§1</span>
+    <h2>Маршрут занятия</h2>
+    <span class="line"></span>
+  </div>
+  <div class="stages">
+    <div class="stage-row">
+      <div class="stage-time">5 мин</div>
+      <div class="stage-title">Организация</div>
+      <div class="stage-desc">Деление на группы по 4 человека, распределение ролей, выдача карточек-маршрутов (варианты А / Б / В / Г).</div>
+    </div>
+    <div class="stage-row">
+      <div class="stage-time">30 мин</div>
+      <div class="stage-title">Работа в группах</div>
+      <div class="stage-desc">Каждая группа решает 3 задачи возрастающей сложности и оформляет письменный отчёт: чертёж, пределы интегрирования, вычисления, ответ.</div>
+    </div>
+    <div class="stage-row">
+      <div class="stage-time">5 мин</div>
+      <div class="stage-title">Сдача отчётов</div>
+      <div class="stage-desc">Группы сдают отчёты. Экспресс-опрос: какая задача оказалась «ловушкой» и почему — фронтально, без подготовленного выступления.</div>
+    </div>
+  </div>
+
+  <!-- ROLES -->
+  <div class="section-head">
+    <span class="section-num">§2</span>
+    <h2>Роли в группе</h2>
+    <span class="line"></span>
+  </div>
+  <div class="roles">
+    <div class="role-card" data-mark="Роль 1">
+      <h3>Следопыт-аналитик</h3>
+      <p>Находит точки пересечения кривых, решая f(x) = g(x), определяет пределы интегрирования и знак разности функций на промежутке.</p>
+    </div>
+    <div class="role-card" data-mark="Роль 2">
+      <h3>Картограф</h3>
+      <p>Строит эскиз фигуры, отмечает искомую область штриховкой, проверяет, не нужно ли разбивать её на части.</p>
+    </div>
+    <div class="role-card" data-mark="Роль 3">
+      <h3>Вычислитель</h3>
+      <p>Составляет определённый интеграл (или сумму интегралов) и доводит вычисление до числового ответа.</p>
+    </div>
+    <div class="role-card" data-mark="Роль 4">
+      <h3>Секретарь отчёта</h3>
+      <p>Оформляет итоговый письменный отчёт группы: чертёж, обоснование, вычисления и ответ — разборчиво и по пунктам.</p>
+    </div>
+  </div>
+
+  <!-- TEAM TASKS -->
+  <div class="section-head">
+    <span class="section-num">§3</span>
+    <h2>Карточки-маршруты</h2>
+    <span class="line"></span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-team="A">Группа А</button>
+    <button class="tab-btn" data-team="B">Группа Б</button>
+    <button class="tab-btn" data-team="V">Группа В</button>
+    <button class="tab-btn" data-team="G">Группа Г</button>
+    <button class="tab-btn" data-team="D">Группа Д</button>
+  </div>
+
+  <div class="team-panel active" id="panel-A">
+    <div class="task">
+      <div class="task-badge">1</div>
+      <div class="task-body">
+        <div class="task-title">Разминка</div>
+        Найдите площадь фигуры, ограниченной линией <span class="fn">y = 4 − x²</span> и осью <span class="fn">Ox</span>.
+      </div>
+    </div>
+    <div class="task">
+      <div class="task-badge">2</div>
+      <div class="task-body">
+        <div class="task-title">Между кривыми</div>
+        Найдите площадь фигуры между <span class="fn">y = x²</span> и <span class="fn">y = 2x</span>.
+      </div>
+    </div>
+    <div class="task trap">
+      <div class="task-badge">3</div>
+      <div class="task-body">
+        <div class="task-title">Ловушка</div>
+        Найдите площадь фигуры между <span class="fn">y = x³</span> и <span class="fn">y = x</span> на всём промежутке их пересечения.
+        <div class="trap-note">Внимание: кривые пересекаются трижды — разность функций меняет знак.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="team-panel" id="panel-B">
+    <div class="task">
+      <div class="task-badge">1</div>
+      <div class="task-body">
+        <div class="task-title">Разминка</div>
+        Найдите площадь фигуры, ограниченной линией <span class="fn">y = √x</span>, осью <span class="fn">Ox</span> и прямой <span class="fn">x = 4</span>.
+      </div>
+    </div>
+    <div class="task">
+      <div class="task-badge">2</div>
+      <div class="task-body">
+        <div class="task-title">Между кривыми</div>
+        Найдите площадь фигуры между <span class="fn">y = −x² + 4x</span> и <span class="fn">y = x</span>.
+      </div>
+    </div>
+    <div class="task trap">
+      <div class="task-badge">3</div>
+      <div class="task-body">
+        <div class="task-title">Ловушка</div>
+        Найдите площадь фигуры между <span class="fn">y = sin x</span> и <span class="fn">y = cos x</span> на отрезке <span class="fn">[0; π]</span>.
+        <div class="trap-note">Внимание: графики пересекаются внутри отрезка — нужно разбить интеграл на части.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="team-panel" id="panel-V">
+    <div class="task">
+      <div class="task-badge">1</div>
+      <div class="task-body">
+        <div class="task-title">Разминка</div>
+        Найдите площадь фигуры, ограниченной линией <span class="fn">y = 6x − x²</span> и осью <span class="fn">Ox</span>.
+      </div>
+    </div>
+    <div class="task">
+      <div class="task-badge">2</div>
+      <div class="task-body">
+        <div class="task-title">Между кривыми</div>
+        Найдите площадь фигуры между <span class="fn">y = x² − 4</span> и <span class="fn">y = −x² + 4</span>.
+      </div>
+    </div>
+    <div class="task trap">
+      <div class="task-badge">3</div>
+      <div class="task-body">
+        <div class="task-title">Ловушка</div>
+        Найдите площадь фигуры между <span class="fn">y = x³ − 4x</span> и осью <span class="fn">Ox</span>.
+        <div class="trap-note">Внимание: функция меняет знак на промежутке — учтите модуль при вычислении площади.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="team-panel" id="panel-G">
+    <div class="task">
+      <div class="task-badge">1</div>
+      <div class="task-body">
+        <div class="task-title">Разминка</div>
+        Найдите площадь фигуры, ограниченной линией <span class="fn">y = 1/x</span>, прямыми <span class="fn">x = 1</span>, <span class="fn">x = 3</span> и осью <span class="fn">Ox</span>.
+      </div>
+    </div>
+    <div class="task">
+      <div class="task-badge">2</div>
+      <div class="task-body">
+        <div class="task-title">Между кривыми</div>
+        Найдите площадь фигуры между <span class="fn">y = 4 − x²</span> и <span class="fn">y = x² − 4</span>.
+      </div>
+    </div>
+    <div class="task trap">
+      <div class="task-badge">3</div>
+      <div class="task-body">
+        <div class="task-title">Ловушка</div>
+        Найдите площадь фигуры, ограниченной <span class="fn">y = |x|</span> и <span class="fn">y = 2 − x²</span>.
+        <div class="trap-note">Внимание: модуль задаёт разные формулы слева и справа от нуля — область несимметрична по составу.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="team-panel" id="panel-D">
+    <div class="task">
+      <div class="task-badge">1</div>
+      <div class="task-body">
+        <div class="task-title">Разминка</div>
+        Найдите площадь фигуры, ограниченной линией <span class="fn">y = 9 − x²</span> и осью <span class="fn">Ox</span>.
+      </div>
+    </div>
+    <div class="task">
+      <div class="task-badge">2</div>
+      <div class="task-body">
+        <div class="task-title">Между кривыми</div>
+        Найдите площадь фигуры между <span class="fn">y = x²</span> и <span class="fn">y = x + 2</span>.
+      </div>
+    </div>
+    <div class="task trap">
+      <div class="task-badge">3</div>
+      <div class="task-body">
+        <div class="task-title">Ловушка</div>
+        Найдите площадь фигуры между <span class="fn">y = x³ − x</span> и осью <span class="fn">Ox</span> на отрезке <span class="fn">[−1; 1]</span>.
+        <div class="trap-note">Внимание: функция трижды меняет знак на отрезке — область состоит из двух частей.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCORING -->
+  <div class="section-head">
+    <span class="section-num">§4</span>
+    <h2>Учёт баллов</h2>
+    <span class="line"></span>
+  </div>
+  <div class="scoring">
+    <div class="score-card">
+      <div class="score-num">1 балл</div>
+      <p>за задачу №1 (разминка) — верный чертёж и вычисление</p>
+    </div>
+    <div class="score-card">
+      <div class="score-num">1 балл</div>
+      <p>за задачу №2 (площадь между кривыми)</p>
+    </div>
+    <div class="score-card">
+      <div class="score-num">2 балла</div>
+      <p>за задачу №3 («ловушка») — с учётом смены знака или разбиения фигуры</p>
+    </div>
+  </div>
+  <p style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--ink-soft);margin-top:14px;">Итого за отчёт группы — <strong style="color:var(--forest-dk);">4 балла</strong>.</p>
+
+  <footer>Определённый интеграл · Площади плоских фигур · 40 минут · работа в группах по 4 человека</footer>
+
+</div>
+
+<script>
+  // ---- Tabs ----
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const panels = document.querySelectorAll('.team-panel');
+  tabBtns.forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      tabBtns.forEach(b=>b.classList.remove('active'));
+      panels.forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-'+btn.dataset.team).classList.add('active');
+    });
+  });
+
+  // ---- Timer ----
+  const TOTAL = 40*60;
+  let remaining = TOTAL;
+  let running = false;
+  let intervalId = null;
+
+  const display = document.getElementById('timerDisplay');
+  const bar = document.getElementById('timerBar');
+  const stageLabel = document.getElementById('timerStage');
+  const btnStart = document.getElementById('btnStart');
+  const btnPause = document.getElementById('btnPause');
+  const btnReset = document.getElementById('btnReset');
+
+  const stages = [
+    {until: TOTAL,        text: "Этап 1 · Организация — деление на группы, роли, выдача карточек"},
+    {until: TOTAL-5*60,   text: "Этап 2 · Работа в группах — решение трёх задач и оформление отчёта"},
+    {until: 5*60,         text: "Этап 3 · Сдача отчётов и разбор задачи-ловушки"},
+    {until: 0,            text: "Время истекло — сдайте отчёты"}
+  ];
+
+  function fmt(sec){
+    const m = Math.floor(sec/60).toString().padStart(2,'0');
+    const s = Math.floor(sec%60).toString().padStart(2,'0');
+    return m+':'+s;
+  }
+
+  function updateDisplay(){
+    display.textContent = fmt(Math.max(remaining,0));
+    bar.style.width = (Math.max(remaining,0)/TOTAL*100)+'%';
+    for(const st of stages){
+      if(remaining <= st.until){ stageLabel.textContent = st.text; }
+    }
+    if(remaining <= 5*60 && remaining>0){
+      display.style.color = '#d9ab54';
+    }
+    if(remaining <= 0){
+      display.style.color = '#8a3a2e';
+    }
+  }
+
+  function tick(){
+    if(remaining>0){
+      remaining--;
+      updateDisplay();
+    } else {
+      clearInterval(intervalId);
+      running=false;
+    }
+  }
+
+  btnStart.addEventListener('click', ()=>{
+    if(!running){
+      running=true;
+      intervalId = setInterval(tick,1000);
+    }
+  });
+  btnPause.addEventListener('click', ()=>{
+    running=false;
+    clearInterval(intervalId);
+  });
+  btnReset.addEventListener('click', ()=>{
+    running=false;
+    clearInterval(intervalId);
+    remaining=TOTAL;
+    display.style.color = '';
+    updateDisplay();
+  });
+
+  updateDisplay();
+</script>
+
+</body>
+</html>
